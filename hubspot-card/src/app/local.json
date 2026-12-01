@@ -1,0 +1,5 @@
+{
+  "proxy": {
+    "https://stripe-sync-backend.example.com": "http://localhost:4242"
+  }
+}

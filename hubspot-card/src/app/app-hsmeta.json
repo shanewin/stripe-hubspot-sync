@@ -1,0 +1,31 @@
+{
+  "uid": "stripe_billing_card_app",
+  "type": "app",
+  "config": {
+    "description": "Shows Stripe billing status, invoices, payments and refunds on company records.",
+    "name": "Stripe Billing",
+    "distribution": "private",
+    "auth": {
+      "type": "static",
+      "requiredScopes": [
+        "oauth",
+        "crm.objects.companies.read"
+      ],
+      "optionalScopes": [],
+      "conditionallyRequiredScopes": []
+    },
+    "permittedUrls": {
+      "fetch": [
+        "https://stripe-sync-backend.example.com"
+      ],
+      "iframe": [],
+      "img": []
+    },
+    "support": {
+      "supportEmail": "support@example.com",
+      "documentationUrl": "https://example.com/docs",
+      "supportUrl": "https://example.com/support",
+      "supportPhone": "+18005555555"
+    }
+  }
+}

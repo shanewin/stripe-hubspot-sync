@@ -1,0 +1,9 @@
+.env
+__pycache__/
+.venv/
+*.log
+.claude/
+node_modules/
+.vite/
+hubspot-card/src/app/dist/
+.DS_Store

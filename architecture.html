@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stripe–HubSpot Middleware</title>
+<style>
+  :root { --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; }
+  body { margin:0; background:#fff; color:var(--ink); font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 16px; }
+  h1 { font-size: 24px; margin: 0 0 24px; }
+  h2 { font-size: 17px; margin: 28px 0 8px; }
+  .diagram { border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; text-align: center; }
+  ul { margin: 0; padding-left: 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { background: #f9fafb; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  .print-btn { float: right; font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+  @media print { .print-btn { display: none; } main { padding: 0; } .diagram, table { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <button class="print-btn" onclick="window.print()">Save as PDF</button>
+  <h1>Stripe → HubSpot sync</h1>
+  <p style="margin:-16px 0 20px;color:#6b7280">So Sales can see payment problems in HubSpot without logging into Stripe. Everything happens automatically, within seconds.</p>
+
+  <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  subgraph S["<b>Stripe</b><br/>where customers pay"]
+    direction TB
+    SE[Something happens<br/>payment fails, invoice paid,<br/>plan change, refund]
+    SA[Billing history<br/>invoices, payments, refunds]
+  end
+
+  subgraph M["<b>Middleware</b><br/>our own code"]
+    direction TB
+    W[Gets the message and<br/>double-checks it with Stripe]
+    C[Fetches the billing history<br/>when someone views a company]
+  end
+
+  subgraph H["<b>HubSpot</b><br/>where Sales works"]
+    direction TB
+    CO[Company record<br/>payment status, monthly revenue,<br/>next invoice, card on file<br/><i>HubSpot keeps every past value</i>]
+    DT[To-do for the account manager<br/><i>ticked off once it's paid,<br/>stays in the company's history</i>]
+    UI[Billing panel*<br/>on the company's page,<br/>with invoices and payments<br/><i>always live from Stripe</i>]
+  end
+
+  SE -- "Stripe sends<br/>a message" --> W
+  W -- "writes the latest<br/>billing info" --> CO
+  W -- "if a payment failed" --> DT
+  SA -- "reads" --> C
+  C -- "displays it" --> UI
+
+  classDef stripe fill:#eef0ff,stroke:#635bff,color:#1f2937;
+  classDef app fill:#f3f4f6,stroke:#6b7280,color:#1f2937;
+  classDef hs fill:#fff1ec,stroke:#ff7a59,color:#1f2937;
+  class SE,SA stripe;
+  class W,C app;
+  class CO,DT,UI hs;
+</pre>
+  </div>
+  <p style="color:#6b7280;margin:10px 0 0">Stripe and HubSpot don't talk to each other. The middleware sits between them: it listens to Stripe, follows rules we set (like creating a task when a payment fails), and puts the results into HubSpot in a form Sales can use. Data only flows from Stripe to HubSpot. Nothing done in HubSpot changes anything in Stripe.</p>
+  <p style="color:#6b7280;margin:6px 0 0;font-size:13px">* The middleware can also save its own copy of every invoice and payment in HubSpot, so the history stays there even if Stripe changes or the account is closed.</p>
+
+  <h2>Hosting</h2>
+  <ul>
+    <li><strong>Public HTTPS address</strong> so Stripe and HubSpot can reach the middleware: Render, Railway or Cloud Run, about $0–25/month.</li>
+    <li><strong>Postgres database</strong> (included with Render/Railway) to remember processed events, plus <strong>error alerts</strong> by email or Sentry.</li>
+  </ul>
+
+  <h2>Options</h2>
+  <table>
+    <tr><th>Option</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td>Custom middleware (this)</td><td>Full control over billing rules, custom billing panel in HubSpot, cheap to run</td><td>Needs a developer to host and maintain</td></tr>
+    <tr><td>Native Stripe app<br/><span style="font-weight:400;color:#6b7280;font-size:13px">HubSpot's free "Stripe Data Sync"</span></td><td>Free, no code, quick setup</td><td>Syncs to contacts, not companies; subscriptions need HubSpot Enterprise; no custom rules or to-dos</td></tr>
+    <tr><td>Zapier / n8n</td><td>Visual, quick to build, easy to edit</td><td>Duplicates and complex billing rules are hard; costs (Zapier) or upkeep (self-hosted n8n) grow</td></tr>
+  </table>
+</main>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true, theme: 'base',
+    themeVariables: { fontFamily: '-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif', fontSize: '18px' },
+    flowchart: { useMaxWidth: true, wrappingWidth: 320, subGraphTitleMargin: { top: 4, bottom: 34 }, nodeSpacing: 40, rankSpacing: 60, padding: 12 } });
+</script>
+</body>
+</html>
